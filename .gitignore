@@ -1,13 +1,8 @@
-# log
-logs/
-# editor config
+.venv/
+*.egg-info/
+__pycache__/
+.env
 .idea/
 .vscode/
-# temp file
-*.o
-*.a
-# compiled product
-env
-main
-
-*.gen.dockerfile
+build/
+dist/
