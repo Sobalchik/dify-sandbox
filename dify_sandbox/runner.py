@@ -2,19 +2,18 @@ import asyncio
 import os
 import uuid
 
-IMAGE = os.getenv("SANDBOX_IMAGE", "dify-worker:local")
+IMAGE = os.getenv("SANDBOX_IMAGE", "dify-jinja:local")
 TIMEOUT = int(os.getenv("WORKER_TIMEOUT", "5"))
 if TIMEOUT <= 0:
     raise ValueError("WORKER_TIMEOUT must be positive")
 OUTPUT_LIMIT = 1024 * 1024
-COMMANDS = {"python3": ["python3", "-I", "-B", "-u", "-"], "nodejs": ["node", "-"]}
 
 
 class SandboxError(Exception):
     pass
 
 
-def command(name, language):
+def command(name):
     return [
         "docker", "run", "--rm", "--pull=never", "--name", name,
         "--runtime=runsc", "--network=none", "--read-only",
@@ -23,7 +22,7 @@ def command(name, language):
         "--memory-swap=256m", "--cpus=1", "--ulimit=nofile=128:128",
         "--log-driver=none", "--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=32m",
         "--workdir=/tmp", "-i", IMAGE,
-        "timeout", "-s", "KILL", str(TIMEOUT), *COMMANDS[language],
+        "timeout", "-s", "KILL", str(TIMEOUT), "python3", "-I", "-B", "/render.py",
     ]
 
 
@@ -59,12 +58,12 @@ async def remove_container(name):
         raise SandboxError("container cleanup timed out") from None
 
 
-async def run(language, source):
+async def run(source):
     name = "dify-" + uuid.uuid4().hex
     pipe = asyncio.subprocess.PIPE
     try:
         process = await asyncio.create_subprocess_exec(
-            *command(name, language), stdin=pipe, stdout=pipe, stderr=pipe
+            *command(name), stdin=pipe, stdout=pipe, stderr=pipe
         )
     except OSError:
         raise SandboxError("Docker unavailable") from None
