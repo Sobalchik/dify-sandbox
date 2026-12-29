@@ -15,8 +15,10 @@ MAX_REQUESTS = int(os.getenv("MAX_REQUESTS", "50"))
 
 
 def reply(data=None, message="success", status=200):
-    return JSONResponse(dict(code=0 if status == 200 else -status,
-                             message=message, data=data), status_code=status)
+    return JSONResponse(
+        {"code": 0 if status == 200 else -status, "message": message, "data": data},
+        status_code=status,
+    )
 
 
 @app.get("/health")
@@ -38,7 +40,7 @@ async def dispatch(request):
         return reply(None, "expected object", 400)
     try:
         job = extract_job(payload)
-    except (ValueError, RecursionError):
+    except (TypeError, ValueError, RecursionError):
         return reply(None, "expected a Dify Jinja2 template", 400)
     return reply(await runner.run(job))
 

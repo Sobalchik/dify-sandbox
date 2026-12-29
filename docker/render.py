@@ -17,5 +17,11 @@ if __name__ == "__main__":
     try:
         output = render(json.load(sys.stdin.buffer))
         sys.stdout.buffer.write(output.encode("utf-8"))
-    except (TemplateError, ValueError, TypeError, ArithmeticError, RecursionError) as exc:
+    except (
+        TemplateError,
+        ValueError,
+        TypeError,
+        ArithmeticError,
+        RecursionError,
+    ) as exc:
         sys.exit(f"Jinja2 {type(exc).__name__}: {exc}")

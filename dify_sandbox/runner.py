@@ -15,14 +15,36 @@ class SandboxError(Exception):
 
 def command(name):
     return [
-        "docker", "run", "--rm", "--pull=never", "--name", name,
-        "--runtime=runsc", "--network=none", "--read-only",
-        "--cap-drop=ALL", "--security-opt=no-new-privileges",
-        "--user=65534:65534", "--pids-limit=64", "--memory=256m",
-        "--memory-swap=256m", "--cpus=1", "--ulimit=nofile=128:128",
-        "--log-driver=none", "--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=32m",
-        "--workdir=/tmp", "-i", IMAGE,
-        "timeout", "-s", "KILL", str(TIMEOUT), "python3", "-I", "-B", "/render.py",
+        "docker",
+        "run",
+        "--rm",
+        "--pull=never",
+        "--name",
+        name,
+        "--runtime=runsc",
+        "--network=none",
+        "--read-only",
+        "--cap-drop=ALL",
+        "--security-opt=no-new-privileges",
+        "--user=65534:65534",
+        "--pids-limit=64",
+        "--memory=256m",
+        "--memory-swap=256m",
+        "--cpus=1",
+        "--ulimit=nofile=128:128",
+        "--log-driver=none",
+        "--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=32m",
+        "--workdir=/tmp",
+        "-i",
+        IMAGE,
+        "timeout",
+        "-s",
+        "KILL",
+        str(TIMEOUT),
+        "python3",
+        "-I",
+        "-B",
+        "/render.py",
     ]
 
 
@@ -68,10 +90,15 @@ async def run(source):
     except OSError:
         raise SandboxError("Docker unavailable") from None
 
-    tasks = [asyncio.create_task(job) for job in (
-        feed(process.stdin, source), read_output(process.stdout),
-        read_output(process.stderr), process.wait(),
-    )]
+    tasks = [
+        asyncio.create_task(job)
+        for job in (
+            feed(process.stdin, source),
+            read_output(process.stdout),
+            read_output(process.stderr),
+            process.wait(),
+        )
+    ]
     try:
         # The in-container timer also bounds execution if the API disappears.
         async with asyncio.timeout(TIMEOUT + 5):
@@ -94,4 +121,4 @@ async def run(source):
     if status in (125, 126, 127):
         raise SandboxError("isolated worker unavailable")
     error = "" if status == 0 else f"process exited with code {status}\n{stderr}"
-    return dict(stdout=stdout, stderr=stderr, exit_code=status, error=error)
+    return {"stdout": stdout, "stderr": stderr, "exit_code": status, "error": error}
